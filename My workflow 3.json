@@ -1,0 +1,239 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invoice_bill",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -608,
+        -304
+      ],
+      "id": "bf16b44a-ec9a-454a-b200-2e9877712ee3",
+      "name": "Webhook",
+      "webhookId": "62333f28-4cb6-47ba-8ff4-b6982bf0fdb8"
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = [];\n\nfor (const item of $input.all()) {\n    const data = item.json.body;\n\n    const quantity = Number(data.quantity || 0);\n    const value = Number(data.value || 0);\n    const amount = quantity * value;\n    const cgst = amount * 0.025;\n    const sgst = amount * 0.025;\n    const grand_total = amount + cgst + sgst;\n\n    function numberToWords(num) {\n        const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',\n                      'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen',\n                      'Seventeen', 'Eighteen', 'Nineteen'];\n        const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];\n\n        if (num === 0) return 'Zero';\n        if (num < 20) return ones[num];\n        if (num < 100) return tens[Math.floor(num/10)] + (num%10 ? ' ' + ones[num%10] : '');\n        if (num < 1000) return ones[Math.floor(num/100)] + ' Hundred' + (num%100 ? ' ' + numberToWords(num%100) : '');\n        if (num < 100000) return numberToWords(Math.floor(num/1000)) + ' Thousand' + (num%1000 ? ' ' + numberToWords(num%1000) : '');\n        return numberToWords(Math.floor(num/100000)) + ' Lakh' + (num%100000 ? ' ' + numberToWords(num%100000) : '');\n    }\n\n    output.push({\n        json: {\n            customer_name:  data.customer_name  || \"\",\n            gst_no:         data.gst_no         || \"\",\n            address:        data.address        || \"\",\n            product:        data.product        || \"\",\n            quantity:       String(quantity),\n            value:          String(value),\n            amount:         amount.toFixed(2),\n            cgst:           cgst.toFixed(2),\n            sgst:           sgst.toFixed(2),\n            grand_total:    grand_total.toFixed(2),\n            invoice_number: `INV-${Date.now()}`,\n            date:           new Date().toLocaleDateString('en-IN'),\n            word:           numberToWords(Math.round(grand_total)) + \" Rupees Only\"\n        }\n    });\n}\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        -304
+      ],
+      "id": "75af0a9f-2e5a-4b10-9ad2-b6c8bffeb022",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "value": "1a8qLXiHSpjI1Vw3ZUaRqOkMMgnBHNXd2zMTyZNSzLJo",
+          "mode": "id"
+        },
+        "name": "= Invoice_{{ $json.invoice_number }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -176,
+        -288
+      ],
+      "id": "ca90f4b5-1dba-4f5e-bb36-6155a2dc8c4b",
+      "name": "Copy file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "7a2L5dFB3K63ncaM",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $('Copy file').item.json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "=replaceAll",
+              "text": "##invoice_number##",
+              "replaceText": "={{ $('Code in JavaScript').item.json.invoice_number }}"
+            },
+            {
+              "action": "=replaceAll",
+              "text": "##date##",
+              "replaceText": "={{ $('Code in JavaScript').item.json.date }}"
+            },
+            {
+              "action": "=replaceAll",
+              "text": "##customer_name##",
+              "replaceText": "arun"
+            },
+            {
+              "action": "=replaceAll",
+              "text": "##gst_no##",
+              "replaceText": "={{ $('Code in JavaScript').item.json.gst_no }}"
+            },
+            {
+              "action": "=replaceAll",
+              "text": "##address##",
+              "replaceText": "={{ $('Code in JavaScript').item.json.address }}"
+            },
+            {
+              "action": "=replaceAll",
+              "text": "##product##",
+              "replaceText": "={{ $('Code in JavaScript').item.json.product }}"
+            },
+            {
+              "action": "=replaceAll",
+              "text": "##quantity##",
+              "replaceText": "={{ $('Code in JavaScript').item.json.quantity }}"
+            },
+            {
+              "action": "=replaceAll",
+              "text": "##value##",
+              "replaceText": "={{ $('Code in JavaScript').item.json.value }}"
+            },
+            {
+              "action": "=replaceAll",
+              "text": "##amount##",
+              "replaceText": "={{ $('Code in JavaScript').item.json.amount }}"
+            },
+            {
+              "action": "=replaceAll",
+              "text": "##cgst##",
+              "replaceText": "={{ $('Code in JavaScript').item.json.cgst }}"
+            },
+            {
+              "action": "=replaceAll",
+              "text": "##sgst##",
+              "replaceText": "={{ $('Code in JavaScript').item.json.sgst }}"
+            },
+            {
+              "action": "=replaceAll",
+              "text": "##grand_total##",
+              "replaceText": "={{ $('Code in JavaScript').item.json.grand_total }}"
+            },
+            {
+              "action": "=replaceAll",
+              "text": "##word##",
+              "replaceText": "={{ $('Code in JavaScript').item.json.word }}"
+            }
+          ]
+        }
+      },
+      "id": "072b9bd3-bcb0-4b36-af00-826a1fc5df5e",
+      "name": "Update a document",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        -256
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "1bSBJvXX5h3IWS7T",
+          "name": "Google Docs OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Copy file').item.json.id }}",
+          "mode": "id"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        128,
+        -208
+      ],
+      "id": "e1e08d5a-ff10-480a-bcb3-8876dc7300d6",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "7a2L5dFB3K63ncaM",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Copy file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy file": {
+      "main": [
+        [
+          {
+            "node": "Update a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a document": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "45f8173b-a956-4555-a9bc-f1c68a763584",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4381d58c82b8ee87a9404189ecfa28a854f4943faa3871a97177be780ed545e2"
+  },
+  "id": "efqSkY1tVLSQ1Fch",
+  "tags": []
+}
